@@ -80,7 +80,6 @@ function ExpenseForm() {
     fetchData()
   }, [selectedMonth, supabase])
 
-  // Naya Category Add karne ka function
   const handleAddCategory = async () => {
     if (!newCategoryName.trim()) return
     const { data: { user } } = await supabase.auth.getUser()
@@ -98,7 +97,7 @@ function ExpenseForm() {
     } else {
       setNewCategoryName('')
       setIsAddingCategory(false)
-      fetchData() // Categories refresh karo
+      fetchData()
     }
   }
 
@@ -119,7 +118,6 @@ function ExpenseForm() {
       return
     }
 
-    // 1. Expense save karo
     const { error } = await supabase.from('expenses').insert({
       user_id: user.id,
       allocation_id: allocation.id,
@@ -134,29 +132,29 @@ function ExpenseForm() {
       return
     }
 
-    // 2. Agar Inventory ka checkbox tick hai, toh asset save karo
     if (addToInventory) {
-      // FIX: Yahan database ke exact columns use kiye hain jo aapke screenshot mein thay
+      const catName = categories.find(c => c.id === categoryId)?.name || 'General'
+      
       const { error: invError } = await supabase.from('inventory').insert({
         user_id: user.id,
-        item_name: description || categories.find(c => c.id === categoryId)?.name || 'Unnamed Asset', 
+        item_name: description || catName, 
         description: description,
-        category: categories.find(c => c.id === categoryId)?.name || 'General',
+        category: catName,
         purchase_price: parseFloat(amount),
         purchase_date: date,
-        status: 'Owned' // Optional: agar aap status track karte hain
+        status: 'Owned'
       })
 
       if (invError) {
-        alert("Expense saved, but Inventory error: " + invError.message)
+        // YEH LINE ASLI ERROR DIKHAYEGI
+        alert("INVENTORY ASLI ERROR: " + invError.message + " | Code: " + invError.code + " | Details: " + invError.details)
       }
     }
 
-    // Reset form
     setAmount('')
     setDescription('')
     setAddToInventory(false)
-    fetchData() // List refresh karo
+    fetchData()
   }
 
   const formatPKR = (n: number) => `PKR ${Math.round(n).toLocaleString('en-PK')}`
@@ -194,7 +192,6 @@ function ExpenseForm() {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-        {/* Form Section */}
         <div className="md:col-span-1">
           <form onSubmit={handleSubmit} className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-6 space-y-4 shadow-sm">
             <h2 className="font-bold text-lg mb-4 text-gray-900 dark:text-white">New Expense</h2>
@@ -246,7 +243,7 @@ function ExpenseForm() {
                 id="inventory"
                 checked={addToInventory}
                 onChange={(e) => setAddToInventory(e.target.checked)}
-                className="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500 dark:focus:ring-blue-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600"
+                className="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500"
               />
               <label htmlFor="inventory" className="text-sm font-medium text-gray-700 dark:text-gray-300 cursor-pointer">
                 I bought this as an asset (Add to Inventory)
@@ -264,7 +261,6 @@ function ExpenseForm() {
           </form>
         </div>
 
-        {/* List Section */}
         <div className="md:col-span-2">
           <h2 className="font-bold text-lg mb-4 text-gray-900 dark:text-white">
             Expenses for {new Date(selectedMonth).toLocaleDateString('en-PK', { month: 'long', year: 'numeric', timeZone: 'UTC' })}
