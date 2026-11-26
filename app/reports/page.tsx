@@ -67,8 +67,6 @@ export default function ReportsPage() {
 
         let needs = 0, wants = 0, savings = 0
         const catTotals: Record<string, { name: string, type: string, amount: number }> = {}
-        
-        // Grouping Logic for List
         const groups: Record<string, { name: string, type: string, total: number, items: any[] }> = {}
 
         expsData.forEach(exp => {
@@ -76,18 +74,15 @@ export default function ReportsPage() {
           const catName = exp.categories?.name || 'Unknown'
           const amt = Number(exp.amount)
 
-          // Overall Totals
           if (type === 'needs') needs += amt
           else if (type === 'wants') wants += amt
           else if (type === 'savings') savings += amt
 
-          // Bar Chart Data
           if (!catTotals[catName]) {
             catTotals[catName] = { name: catName, type: type, amount: 0 }
           }
           catTotals[catName].amount += amt
 
-          // Grouped List Data
           if (!groups[catName]) {
             groups[catName] = { name: catName, type: type, total: 0, items: [] }
           }
@@ -96,8 +91,6 @@ export default function ReportsPage() {
         })
 
         const barData = Object.values(catTotals).sort((a, b) => b.amount - a.amount)
-        
-        // Sort groups by highest spend
         const groupedArray = Object.values(groups).sort((a, b) => b.total - a.total)
 
         setCategoryData(barData)
@@ -128,12 +121,12 @@ export default function ReportsPage() {
     const doc = new jsPDF()
     const monthName = new Date(selectedMonth).toLocaleDateString('en-PK', { month: 'long', year: 'numeric', timeZone: 'UTC' })
 
-    // --- HEADER SECTION (Branding) ---
-    doc.setFillColor(59, 130, 246) // Blue color
-    doc.rect(0, 0, 210, 40, 'F') // Top banner
+    // --- HEADER SECTION ---
+    doc.setFillColor(59, 130, 246)
+    doc.rect(0, 0, 210, 40, 'F')
     
     doc.setFontSize(24)
-    doc.setTextColor(255, 255, 255) // White text
+    doc.setTextColor(255, 255, 255)
     doc.setFont('helvetica', 'bold')
     doc.text('MoneyMap', 14, 20)
     
@@ -154,7 +147,6 @@ export default function ReportsPage() {
     doc.setFont('helvetica', 'bold')
     doc.text('Monthly Overview', 14, 55)
 
-    // Summary Boxes
     doc.setDrawColor(200, 200, 200)
     doc.setFillColor(245, 247, 250)
     
@@ -164,7 +156,7 @@ export default function ReportsPage() {
     doc.setTextColor(100, 100, 100)
     doc.text('Net Salary', 18, 68)
     doc.setFontSize(12)
-    doc.setTextColor(59, 130, 246) // Blue text
+    doc.setTextColor(59, 130, 246)
     doc.text(formatPKR(summary.allocation.net_salary), 18, 78)
 
     // Total Spent Box
@@ -174,7 +166,7 @@ export default function ReportsPage() {
     doc.setTextColor(100, 100, 100)
     doc.text('Total Expenses', 79, 68)
     doc.setFontSize(12)
-    doc.setTextColor(239, 68, 68) // Red text
+    doc.setTextColor(239, 68, 68)
     doc.text(formatPKR(summary.total), 79, 78)
 
     // Remaining Box
@@ -184,9 +176,44 @@ export default function ReportsPage() {
     doc.setTextColor(100, 100, 100)
     doc.text('Available Balance', 140, 68)
     doc.setFontSize(12)
-    doc.setTextColor(16, 185, 129) // Green text
+    doc.setTextColor(16, 185, 129)
     const remaining = summary.allocation.net_salary - summary.total
     doc.text(formatPKR(remaining), 140, 78)
+
+    // --- SPENDING BY CATEGORY SUMMARY ---
+    doc.setTextColor(50, 50, 50)
+    doc.setFontSize(12)
+    doc.setFont('helvetica', 'bold')
+    doc.text('Spending by Category', 14, 105)
+
+    doc.setFontSize(10)
+    
+    // Needs
+    doc.setTextColor(59, 130, 246)
+    doc.setFont('helvetica', 'bold')
+    doc.text('Needs:', 14, 112)
+    doc.setTextColor(50, 50, 50)
+    doc.setFont('helvetica', 'normal')
+    const needsPct = summary.total > 0 ? Math.round((summary.needs/summary.total)*100) : 0
+    doc.text(`${formatPKR(summary.needs)} (${needsPct}%)`, 35, 112)
+
+    // Wants
+    doc.setTextColor(245, 158, 11)
+    doc.setFont('helvetica', 'bold')
+    doc.text('Wants:', 80, 112)
+    doc.setTextColor(50, 50, 50)
+    doc.setFont('helvetica', 'normal')
+    const wantsPct = summary.total > 0 ? Math.round((summary.wants/summary.total)*100) : 0
+    doc.text(`${formatPKR(summary.wants)} (${wantsPct}%)`, 101, 112)
+
+    // Savings
+    doc.setTextColor(16, 185, 129)
+    doc.setFont('helvetica', 'bold')
+    doc.text('Savings:', 146, 112)
+    doc.setTextColor(50, 50, 50)
+    doc.setFont('helvetica', 'normal')
+    const savingsPct = summary.total > 0 ? Math.round((summary.savings/summary.total)*100) : 0
+    doc.text(`${formatPKR(summary.savings)} (${savingsPct}%)`, 167, 112)
 
     // --- TABLE SECTION ---
     const tableData = expenses.map(exp => [
@@ -200,7 +227,7 @@ export default function ReportsPage() {
     autoTable(doc, {
       head: [['Date', 'Type', 'Category', 'Description', 'Amount']],
       body: tableData,
-      startY: 95,
+      startY: 120,
       theme: 'striped',
       styles: { 
         fontSize: 9, 
@@ -208,27 +235,26 @@ export default function ReportsPage() {
         font: 'helvetica'
       },
       headStyles: { 
-        fillColor: [59, 130, 246], // Blue header
+        fillColor: [59, 130, 246],
         textColor: 255,
         fontStyle: 'bold'
       },
       alternateRowStyles: { 
-        fillColor: [248, 250, 252] // Light gray for even rows
+        fillColor: [248, 250, 252]
       },
       columnStyles: {
-        4: { halign: 'right', fontStyle: 'bold' } // Amount column right-aligned & bold
+        4: { halign: 'right', fontStyle: 'bold' }
       }
     })
 
     // --- FOOTER SECTION ---
-    const finalY = (doc as any).lastAutoTable.finalY || 95
+    const finalY = (doc as any).lastAutoTable.finalY || 120
     doc.setFontSize(9)
     doc.setTextColor(150, 150, 150)
     doc.setFont('helvetica', 'italic')
     doc.text('This is a system-generated report. Thank you for using MoneyMap.', 14, finalY + 15)
     doc.text(`Generated on: ${new Date().toLocaleDateString('en-GB')}`, 196, finalY + 15, { align: 'right' })
 
-    // Save PDF
     doc.save(`MoneyMap_Report_${monthName.replace(' ', '_')}.pdf`)
   }
 
