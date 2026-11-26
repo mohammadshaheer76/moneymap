@@ -128,19 +128,67 @@ export default function ReportsPage() {
     const doc = new jsPDF()
     const monthName = new Date(selectedMonth).toLocaleDateString('en-PK', { month: 'long', year: 'numeric', timeZone: 'UTC' })
 
-    doc.setFontSize(22)
-    doc.setTextColor(41, 128, 185)
-    doc.text('MoneyMap Report', 14, 20)
+    // --- HEADER SECTION (Branding) ---
+    doc.setFillColor(59, 130, 246) // Blue color
+    doc.rect(0, 0, 210, 40, 'F') // Top banner
     
-    doc.setFontSize(12)
-    doc.setTextColor(100)
-    doc.text(`Financial Summary - ${monthName}`, 14, 28)
-
-    doc.setTextColor(0)
+    doc.setFontSize(24)
+    doc.setTextColor(255, 255, 255) // White text
+    doc.setFont('helvetica', 'bold')
+    doc.text('MoneyMap', 14, 20)
+    
+    doc.setFontSize(11)
+    doc.setFont('helvetica', 'normal')
+    doc.text('Your Personal Financial Co-Pilot', 14, 28)
+    
+    doc.setFontSize(14)
+    doc.setFont('helvetica', 'bold')
+    doc.text(`Financial Report`, 196, 20, { align: 'right' })
     doc.setFontSize(10)
-    doc.text(`Net Salary: ${formatPKR(summary.allocation.net_salary)}`, 14, 40)
-    doc.text(`Total Expenses: ${formatPKR(summary.total)}`, 14, 46)
+    doc.setFont('helvetica', 'normal')
+    doc.text(`${monthName}`, 196, 28, { align: 'right' })
 
+    // --- SUMMARY SECTION ---
+    doc.setTextColor(50, 50, 50)
+    doc.setFontSize(12)
+    doc.setFont('helvetica', 'bold')
+    doc.text('Monthly Overview', 14, 55)
+
+    // Summary Boxes
+    doc.setDrawColor(200, 200, 200)
+    doc.setFillColor(245, 247, 250)
+    
+    // Salary Box
+    doc.roundedRect(14, 60, 55, 25, 3, 3, 'FD')
+    doc.setFontSize(9)
+    doc.setTextColor(100, 100, 100)
+    doc.text('Net Salary', 18, 68)
+    doc.setFontSize(12)
+    doc.setTextColor(59, 130, 246) // Blue text
+    doc.text(formatPKR(summary.allocation.net_salary), 18, 78)
+
+    // Total Spent Box
+    doc.setFillColor(245, 247, 250)
+    doc.roundedRect(75, 60, 55, 25, 3, 3, 'FD')
+    doc.setFontSize(9)
+    doc.setTextColor(100, 100, 100)
+    doc.text('Total Expenses', 79, 68)
+    doc.setFontSize(12)
+    doc.setTextColor(239, 68, 68) // Red text
+    doc.text(formatPKR(summary.total), 79, 78)
+
+    // Remaining Box
+    doc.setFillColor(245, 247, 250)
+    doc.roundedRect(136, 60, 55, 25, 3, 3, 'FD')
+    doc.setFontSize(9)
+    doc.setTextColor(100, 100, 100)
+    doc.text('Available Balance', 140, 68)
+    doc.setFontSize(12)
+    doc.setTextColor(16, 185, 129) // Green text
+    const remaining = summary.allocation.net_salary - summary.total
+    doc.text(formatPKR(remaining), 140, 78)
+
+    // --- TABLE SECTION ---
     const tableData = expenses.map(exp => [
       new Date(exp.expense_date).toLocaleDateString('en-GB'),
       exp.categories?.type?.toUpperCase() || '-',
@@ -152,11 +200,35 @@ export default function ReportsPage() {
     autoTable(doc, {
       head: [['Date', 'Type', 'Category', 'Description', 'Amount']],
       body: tableData,
-      startY: 55,
+      startY: 95,
       theme: 'striped',
-      headStyles: { fillColor: [41, 128, 185] }
+      styles: { 
+        fontSize: 9, 
+        cellPadding: 4,
+        font: 'helvetica'
+      },
+      headStyles: { 
+        fillColor: [59, 130, 246], // Blue header
+        textColor: 255,
+        fontStyle: 'bold'
+      },
+      alternateRowStyles: { 
+        fillColor: [248, 250, 252] // Light gray for even rows
+      },
+      columnStyles: {
+        4: { halign: 'right', fontStyle: 'bold' } // Amount column right-aligned & bold
+      }
     })
 
+    // --- FOOTER SECTION ---
+    const finalY = (doc as any).lastAutoTable.finalY || 95
+    doc.setFontSize(9)
+    doc.setTextColor(150, 150, 150)
+    doc.setFont('helvetica', 'italic')
+    doc.text('This is a system-generated report. Thank you for using MoneyMap.', 14, finalY + 15)
+    doc.text(`Generated on: ${new Date().toLocaleDateString('en-GB')}`, 196, finalY + 15, { align: 'right' })
+
+    // Save PDF
     doc.save(`MoneyMap_Report_${monthName.replace(' ', '_')}.pdf`)
   }
 
